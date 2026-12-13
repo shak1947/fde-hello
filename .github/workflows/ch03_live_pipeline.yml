@@ -1,0 +1,41 @@
+name: Challenge 03 - 24h Live PE Multi-Feed Pipeline
+
+on:
+  schedule:
+    # Runs every 4 hours UTC in the cloud (00:00, 04:00, 08:00, 12:00, 16:00, 20:00)
+    - cron: '0 */4 * * *'
+  workflow_dispatch:  # Allows 1-click manual runs from GitHub UI
+
+jobs:
+  ingest-and-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests python-dotenv rich snowflake-connector-python
+
+      - name: Write RSA private key from GitHub Secret
+        env:
+          SNOWFLAKE_PRIVATE_KEY_PEM: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PEM }}
+        run: |
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY_PEM" > challenge03/rsa_key.p8
+          chmod 600 challenge03/rsa_key.p8
+
+      - name: Run 3-feed live incremental pipeline (SEC + Finnhub + Coinbase)
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: FDE_PIPELINE
+          SNOWFLAKE_WAREHOUSE: FDE_WH
+          SNOWFLAKE_DATABASE: FDE_LAB
+          SNOWFLAKE_ROLE: SNOWFLAKE_INTELLIGENCE_ADMIN
+          SNOWFLAKE_PRIVATE_KEY_FILE: challenge03/rsa_key.p8
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python challenge03/pipeline_live.py

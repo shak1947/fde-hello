@@ -1,0 +1,4 @@
+error_id,error_type,je_id,period_code,account_number,amount,description
+E01,UNBALANCED_JE,JE000107,2026-01,2100,1250.00,Credit line overstated by 1250.00; JE does not balance
+E02,PERIOD_MISMATCH,JE000176,2026-02,1000,69126.16,entry_date 2026-03-03 is in 2026-03 but period_code is 2026-02
+E03,TB_GL_BREAK,,2026-03,4000,5000.00,Reported TB net activity for 4000 is 5000.00 higher than GL detail

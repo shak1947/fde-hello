@@ -1,0 +1,2 @@
+decoy_id,je_id,period_code,account_number,amount,description
+D01,JE000361,2026-02,6000,450000.00,"Year-end bonus accrual, large but supported; should NOT be flagged"
