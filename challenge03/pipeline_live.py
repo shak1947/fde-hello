@@ -520,7 +520,12 @@ def _append_rows(cur: Any, target_table: str, rows: list[dict[str, Any]], column
 # Single Run Orchestration
 # ---------------------------------------------------------------------------
 
-def run_once(dry_run: bool = False, include_sec: bool = True, fetch_profiles: bool = True) -> None:
+def run_once(
+    dry_run: bool = False,
+    include_sec: bool = True,
+    fetch_profiles: bool = True,
+    raw_only: bool = False,
+) -> None:
     run_id = f"ch03-{utc_now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:5]}"
     t0 = time.time()
     started = utc_now()
@@ -609,7 +614,10 @@ def run_once(dry_run: bool = False, include_sec: bool = True, fetch_profiles: bo
             _upsert_watermark(cur, "SEC_EDGAR", max_sec_dt, lookback_days=3, run_id=run_id, now_ts=now_ts)
         _upsert_watermark(cur, "COINBASE_TICKS", now_ts, lookback_days=0, run_id=run_id, now_ts=now_ts)
 
-        _exec_sql_file(cur, SQL_DIR / "transform_ch03.sql")
+        if not raw_only:
+            _exec_sql_file(cur, SQL_DIR / "transform_ch03.sql")
+        else:
+            console.print("  [dim]--raw-only set: skipping raw SQL transforms (handled by dbt run).[/dim]")
 
         dur = round(time.time() - t0, 2)
         fin_ts = utc_now().isoformat(sep=" ", timespec="seconds")
@@ -650,13 +658,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Challenge 03: 24h Live Multi-Feed Pipeline")
     parser.add_argument("--dry-run", action="store_true", help="Extract live APIs without writing to Snowflake")
     parser.add_argument("--skip-sec", action="store_true", help="Fast tick: only run Finnhub + Coinbase")
+    parser.add_argument("--raw-only", action="store_true", help="Load RAW tables only (let dbt handle STAGING -> MART)")
     parser.add_argument("--loop", action="store_true", help="Run continuously on a schedule")
     parser.add_argument("--interval-minutes", type=float, default=10.0, help="Minutes between runs in --loop mode")
     parser.add_argument("--hours", type=float, default=24.0, help="Total duration in hours for --loop mode")
     args = parser.parse_args()
 
     if not args.loop:
-        run_once(dry_run=args.dry_run, include_sec=not args.skip_sec, fetch_profiles=True)
+        run_once(dry_run=args.dry_run, include_sec=not args.skip_sec, fetch_profiles=True, raw_only=args.raw_only)
         return 0
 
     end_time = time.time() + (args.hours * 3600)

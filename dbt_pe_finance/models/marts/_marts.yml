@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: ch03_portfolio_live
+    description: "Executive 15-company portfolio view combining live SEC 10-K/10-Q financials with Finnhub live quotes and 24/7 news."
+    columns:
+      - name: ticker
+        tests:
+          - not_null
+          - unique
+      - name: cik
+        tests:
+          - not_null
+      - name: fy_revenue_usd
+        tests:
+          - not_null
+
+  - name: ch03_crypto_treasury_live
+    description: "24/7 mark-to-market BTC & ETH treasury sleeve from Coinbase."
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              values: ['BTC-USD', 'ETH-USD']
+      - name: live_spot_usd
+        tests:
+          - not_null
+      - name: live_nav_usd
+        tests:
+          - not_null
+
+  - name: ch03_crypto_ticks_incremental
+    description: "Incrementally merged 24/7 Coinbase tick history (15-min lookback window)."
+    columns:
+      - name: tick_id
+        tests:
+          - not_null
+          - unique
+      - name: spot_price_usd
+        tests:
+          - not_null
+
+  - name: ch03_pipeline_health
+    description: "1-row dashboard freshness & pipeline status banner."
+    columns:
+      - name: overall_health
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['HEALTHY']

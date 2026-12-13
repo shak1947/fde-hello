@@ -1,0 +1,22 @@
+name: 'pe_finance'
+version: '1.0.0'
+config-version: 2
+
+profile: 'pe_finance'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  pe_finance:
+    staging:
+      +schema: STAGING
+      +materialized: view
+    marts:
+      +schema: MART
+      +materialized: table

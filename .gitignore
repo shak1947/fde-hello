@@ -11,6 +11,9 @@
 **/__pycache__/
 *.pyc
 .DS_Store
+dbt_pe_finance/target/
+dbt_pe_finance/logs/
+dbt_pe_finance/dbt_packages/
 =======
 .vercel
 .env*

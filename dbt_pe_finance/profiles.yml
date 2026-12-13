@@ -1,0 +1,13 @@
+pe_finance:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'FDE_PIPELINE') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_FILE') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SNOWFLAKE_INTELLIGENCE_ADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'FDE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'FDE_LAB') }}"
+      schema: STAGING
+      threads: 4

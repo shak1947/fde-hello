@@ -1,4 +1,4 @@
-name: Challenge 03 - 24h Live PE Multi-Feed Pipeline
+name: Challenge 03 - 24h Live PE Multi-Feed Pipeline (Python + dbt)
 
 on:
   schedule:
@@ -7,35 +7,48 @@ on:
   workflow_dispatch:  # Allows 1-click manual runs from GitHub UI
 
 jobs:
-  ingest-and-merge:
+  extract-load-transform-test:
     runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: FDE_PIPELINE
+      SNOWFLAKE_WAREHOUSE: FDE_WH
+      SNOWFLAKE_DATABASE: FDE_LAB
+      SNOWFLAKE_ROLE: SNOWFLAKE_INTELLIGENCE_ADMIN
+      SNOWFLAKE_PRIVATE_KEY_FILE: ${{ github.workspace }}/challenge03/rsa_key.p8
+      FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: pip install requests python-dotenv rich snowflake-connector-python
+      - name: Install Python + dbt-snowflake dependencies
+        run: pip install requests python-dotenv rich snowflake-connector-python dbt-snowflake
 
       - name: Write RSA private key from GitHub Secret
         env:
           SNOWFLAKE_PRIVATE_KEY_PEM: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PEM }}
         run: |
-          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY_PEM" > challenge03/rsa_key.p8
-          chmod 600 challenge03/rsa_key.p8
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY_PEM" > "$SNOWFLAKE_PRIVATE_KEY_FILE"
+          chmod 600 "$SNOWFLAKE_PRIVATE_KEY_FILE"
 
-      - name: Run 3-feed live incremental pipeline (SEC + Finnhub + Coinbase)
-        env:
-          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
-          SNOWFLAKE_USER: FDE_PIPELINE
-          SNOWFLAKE_WAREHOUSE: FDE_WH
-          SNOWFLAKE_DATABASE: FDE_LAB
-          SNOWFLAKE_ROLE: SNOWFLAKE_INTELLIGENCE_ADMIN
-          SNOWFLAKE_PRIVATE_KEY_FILE: challenge03/rsa_key.p8
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-        run: python challenge03/pipeline_live.py
+      - name: 1. Extract & Load RAW (SEC EDGAR + Finnhub + Coinbase)
+        run: python challenge03/pipeline_live.py --raw-only
+
+      - name: 2. Transform RAW -> STAGING -> MART (dbt run)
+        working-directory: dbt_pe_finance
+        run: dbt run --profiles-dir .
+
+      - name: 3. Data Quality & Financial Tie-Out Gates (dbt test)
+        working-directory: dbt_pe_finance
+        run: dbt test --profiles-dir .
+
+      - name: 4. Source Freshness SLA Check (dbt source freshness)
+        working-directory: dbt_pe_finance
+        run: dbt source freshness --profiles-dir .

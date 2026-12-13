@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    database: FDE_LAB
+    schema: RAW
+    freshness:
+      warn_after: {count: 6, period: hour}
+      error_after: {count: 24, period: hour}
+    tables:
+      - name: ch03_sec_financials
+        loaded_at_field: loaded_at_utc
+      - name: ch03_sec_filings
+        loaded_at_field: loaded_at_utc
+      - name: ch03_finnhub_quotes
+        loaded_at_field: captured_at_utc
+      - name: ch03_finnhub_news
+        loaded_at_field: loaded_at_utc
+      - name: ch03_finnhub_profiles
+        loaded_at_field: loaded_at_utc
+      - name: ch03_coinbase_ticks
+        loaded_at_field: captured_at_utc
+      - name: ch03_run_log
+        loaded_at_field: started_at_utc
