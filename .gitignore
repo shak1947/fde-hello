@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Secrets & keys — NEVER commit these
 .env
 **/.env
@@ -10,3 +11,13 @@
 **/__pycache__/
 *.pyc
 .DS_Store
+=======
+.vercel
+.env*
+!.env.example
+node_modules
+.DS_Store
+.next
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+>>>>>>> 4b43164435c8b0a708e759f0adeaf525800826d7
